@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Builder & ATS Resume Analyzer</title>
+    <meta name="description" content="Build high-impact resumes, generate tailored cover letters, and get instant AI scoring & ATS keyword optimization.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- html2pdf.js for vector export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>Resu<span class="gradient-text">AI</span></h2>
+                    <span class="badge">v2.5 Pro</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="builder-tab">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>Resume Builder</span>
+                </button>
+                <button class="nav-item" data-tab="analyzer-tab">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>AI Analyzer & Score</span>
+                    <span class="pulse-dot"></span>
+                </button>
+                <button class="nav-item" data-tab="job-match-tab">
+                    <i class="fa-solid fa-bullseye"></i>
+                    <span>Job Description Matcher</span>
+                </button>
+                <button class="nav-item" data-tab="cover-letter-tab">
+                    <i class="fa-solid fa-envelope-open-text"></i>
+                    <span>AI Cover Letter</span>
+                </button>
+                <button class="nav-item" data-tab="templates-tab">
+                    <i class="fa-solid fa-palette"></i>
+                    <span>Templates & Styles</span>
+                </button>
+                <button class="nav-item" data-tab="interview-tab">
+                    <i class="fa-solid fa-comments"></i>
+                    <span>Interview Prep</span>
+                    <span class="new-badge">NEW</span>
+                </button>
+                <button class="nav-item" data-tab="history-tab">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Score History</span>
+                    <span class="new-badge">NEW</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-widget">
+                <div class="score-mini-card">
+                    <div class="mini-score-header">
+                        <span>Current Score</span>
+                        <span id="sidebar-score-val" class="score-badge score-good">85/100</span>
+                    </div>
+                    <div class="mini-progress-bar">
+                        <div id="sidebar-score-fill" class="mini-progress-fill" style="width: 85%;"></div>
+                    </div>
+                    <p class="mini-score-tip" id="sidebar-score-tip">✨ 2 suggestions available to hit 95+</p>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button id="btn-open-url-modal" class="btn-ai-sparkle btn-full">
+                    <i class="fa-solid fa-globe"></i> Import Online Resume (URL)
+                </button>
+                <button id="btn-open-gallery" class="btn-primary btn-full glowing-btn">
+                    <i class="fa-solid fa-layer-group"></i> Pre-Prepared Resumes & Audit
+                </button>
+                <button id="btn-open-parser" class="btn-secondary btn-full">
+                    <i class="fa-solid fa-file-import"></i> Paste Raw Text Resume
+                </button>
+                <button id="btn-export-pdf" class="btn-secondary btn-full">
+                    <i class="fa-solid fa-download"></i> Download PDF
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <h1 id="page-title">Resume Builder & Live AI Studio</h1>
+                    <p class="subtitle" id="page-subtitle">Draft your resume and get real-time AI scoring & ATS optimizations</p>
+                </div>
+                <div class="header-right">
+                    <button id="btn-open-settings" class="btn-sm btn-secondary" title="Configure AI Engine & API Key"><i class="fa-solid fa-gear"></i> AI Engine Settings</button>
+                    <button id="btn-header-url" class="btn-sm btn-secondary"><i class="fa-solid fa-link"></i> Import Online URL</button>
+                    <button id="btn-quick-gallery" class="btn-sm btn-ai-sparkle"><i class="fa-solid fa-bolt"></i> Load & Score Pre-Prepared Resume</button>
+                    <div class="actions">
+                        <button id="btn-json-export" class="btn-icon" title="Export Data JSON"><i class="fa-solid fa-file-export"></i></button>
+                        <button id="btn-json-import" class="btn-icon" title="Import Data JSON"><i class="fa-solid fa-file-import"></i></button>
+                        <input type="file" id="json-input" accept=".json" style="display: none;">
+                        <button id="btn-reset" class="btn-icon danger" title="Clear All Data"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Workspace Layout (Editor + Live Preview Split) -->
+            <div class="tab-content active" id="builder-tab">
+                <div class="workspace-split">
+                    <!-- Left: Form Editor Pane -->
+                    <div class="editor-pane">
+                        <!-- Accordion Sections -->
+                        <div class="accordion">
+                            <!-- Section: Personal Details -->
+                            <div class="accordion-item active">
+                                <div class="accordion-header">
+                                    <div class="acc-title">
+                                        <i class="fa-solid fa-user-gear"></i> Personal & Contact Info
+                                    </div>
+                                    <i class="fa-solid fa-chevron-down acc-icon"></i>
+                                </div>
+                                <div class="accordion-body">
+                                    <div class="form-grid">
+                                        <div class="form-group span-2">
+                                            <label>Full Name</label>
+                                            <input type="text" id="input-fullname" placeholder="e.g. Alex Morgan">
+                                        </div>
+                                        <div class="form-group span-2">
+                                            <label>Professional Title</label>
+                                            <input type="text" id="input-jobtitle" placeholder="e.g. Senior Full-Stack Engineer">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Email Address</label>
+                                            <input type="email" id="input-email" placeholder="alex.m@example.com">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Phone Number</label>
+                                            <input type="text" id="input-phone" placeholder="+1 (555) 019-2834">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Location</label>
+                                            <input type="text" id="input-location" placeholder="San Francisco, CA (or Remote)">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>LinkedIn URL / Portfolio</label>
+                                            <input type="text" id="input-linkedin" placeholder="linkedin.com/in/alexmorgan">
+                                        </div>
+                                        <div class="form-group span-2">
+                                            <label>GitHub / Website / Portfolio</label>
+                                            <input type="text" id="input-website" placeholder="github.com/alexmorgan">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section: Professional Summary -->
+                            <div class="accordion-item">
+                                <div class="accordion-header">
+                                    <div class="acc-title">
+                                        <i class="fa-solid fa-file-lines"></i> Professional Summary
+                                    </div>
+                                    <button class="btn-ai-sparkle btn-sm" id="btn-enhance-summary">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI Enhance Summary
+                                    </button>
+                                    <i class="fa-solid fa-chevron-down acc-icon"></i>
+                                </div>
+                                <div class="accordion-body">
+                                    <div class="form-group">
+                                        <label>Summary Statement (3-4 impactful sentences highlighting skills & achievement metrics)</label>
+                                        <textarea id="input-summary" rows="4" placeholder="Results-driven Senior Full-Stack Engineer with 6+ years of experience building high-concurrency cloud architectures. Proven track record of scaling user platforms by 40%..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section: Work Experience -->
+                            <div class="accordion-item">
+                                <div class="accordion-header">
+                                    <div class="acc-title">
+                                        <i class="fa-solid fa-briefcase"></i> Work Experience
+                                    </div>
+                                    <i class="fa-solid fa-chevron-down acc-icon"></i>
+                                </div>
+                                <div class="accordion-body">
+                                    <div id="experience-list" class="dynamic-list"></div>
+                                    <button id="btn-add-experience" class="btn-outline btn-full margin-top">
+                                        <i class="fa-solid fa-plus"></i> Add Work Experience
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Section: Education -->
+                            <div class="accordion-item">
+                                <div class="accordion-header">
+                                    <div class="acc-title">
+                                        <i class="fa-solid fa-graduation-cap"></i> Education & Degrees
+                                    </div>
+                                    <i class="fa-solid fa-chevron-down acc-icon"></i>
+                                </div>
+                                <div class="accordion-body">
+                                    <div id="education-list" class="dynamic-list"></div>
+                                    <button id="btn-add-education" class="btn-outline btn-full margin-top">
+                                        <i class="fa-solid fa-plus"></i> Add Education Entry
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Section: Skills & Competencies -->
+                            <div class="accordion-item">
+                                <div class="accordion-header">
+                                    <div class="acc-title">
+                                        <i class="fa-solid fa-code"></i> Skills & Core Competencies
+                                    </div>
+                                    <i class="fa-solid fa-chevron-down acc-icon"></i>
+                                </div>
+                                <div class="accordion-body">
+                                    <div class="form-group">
+                                        <label>Technical Skills (Comma separated)</label>
+                                        <input type="text" id="input-skills-tech" placeholder="JavaScript, React, Node.js, Python, PostgreSQL, AWS, Docker, Kubernetes">
+                                    </div>
+                                    <div class="form-group margin-top">
+                                        <label>Frameworks & Tools (Comma separated)</label>
+                                        <input type="text" id="input-skills-tools" placeholder="Git, CI/CD, GraphQL, TailwindCSS, Redis, Jest, Next.js">
+                                    </div>
+                                    <div class="form-group margin-top">
+                                        <label>Soft Skills & Methodologies (Comma separated)</label>
+                                        <input type="text" id="input-skills-soft" placeholder="Agile/Scrum, Team Leadership, System Design, Cross-functional Collaboration">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section: Key Projects -->
+                            <div class="accordion-item">
+                                <div class="accordion-header">
+                                    <div class="acc-title">
+                                        <i class="fa-solid fa-diagram-project"></i> Key Projects & Achievements
+                                    </div>
+                                    <i class="fa-solid fa-chevron-down acc-icon"></i>
+                                </div>
+                                <div class="accordion-body">
+                                    <div id="project-list" class="dynamic-list"></div>
+                                    <button id="btn-add-project" class="btn-outline btn-full margin-top">
+                                        <i class="fa-solid fa-plus"></i> Add Project
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Section: Certifications & Awards -->
+                            <div class="accordion-item">
+                                <div class="accordion-header">
+                                    <div class="acc-title">
+                                        <i class="fa-solid fa-certificate"></i> Certifications & Awards
+                                    </div>
+                                    <i class="fa-solid fa-chevron-down acc-icon"></i>
+                                </div>
+                                <div class="accordion-body">
+                                    <div class="form-group">
+                                        <label>Certifications & Honors (Comma separated)</label>
+                                        <input type="text" id="input-certifications" placeholder="AWS Certified Solutions Architect, Certified Scrum Master (CSM), Hackathon Winner 2023">
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Right: Live Preview Pane & Floating Toolbar -->
+                    <div class="preview-pane">
+                        <div class="preview-toolbar">
+                            <div class="toolbar-left">
+                                <span class="live-dot"></span>
+                                <strong>Live Preview</strong>
+                                <span id="page-budget-badge" class="score-badge score-good" style="margin-left:0.5rem;"><i class="fa-solid fa-file-lines"></i> 1 Page (Optimal)</span>
+                            </div>
+                            <div class="toolbar-right">
+                                <label for="template-select">Theme:</label>
+                                <select id="template-select" class="select-sm">
+                                    <option value="modern-dark">Modern Executive (Dark/Indigo)</option>
+                                    <option value="minimalist-clean">Minimalist ATS Classic (Clean)</option>
+                                    <option value="tech-gradient">Tech Pioneer (Cyan Accent)</option>
+                                    <option value="classic-navy">Classic Corporate (Navy)</option>
+                                </select>
+                                <button id="btn-print-preview" class="btn-sm btn-secondary"><i class="fa-solid fa-print"></i> Print</button>
+                            </div>
+                        </div>
+
+                        <div class="resume-paper-container">
+                            <div id="resume-preview-document" class="resume-document theme-modern-dark">
+                                <!-- Dynamically Rendered Resume Content Here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: AI Analyzer & Detailed Score -->
+            <div class="tab-content" id="analyzer-tab">
+                <div class="analyzer-container">
+                    <!-- Top Overall Score Card -->
+                    <div class="score-banner-card">
+                        <div class="score-circle-wrapper">
+                            <svg class="score-svg" viewBox="0 0 120 120">
+                                <circle class="score-bg" cx="60" cy="60" r="52"></circle>
+                                <circle id="score-ring-main" class="score-progress" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="65"></circle>
+                            </svg>
+                            <div class="score-center-text">
+                                <span id="analyzer-score-val" class="score-big">85</span>
+                                <span class="score-label">OUT OF 100</span>
+                            </div>
+                        </div>
+                        <div class="score-details">
+                            <div class="score-headline">
+                                <h2 id="analyzer-verdict">Strong ATS-Optimized Resume</h2>
+                                <span id="analyzer-status-badge" class="badge-status success"><i class="fa-solid fa-circle-check"></i> High Hireability</span>
+                            </div>
+                            <p id="analyzer-summary-text" class="score-desc">
+                                Your resume shows robust technical terms and quantified achievements. Adding 2 more metrics in experience bullet points will elevate it into top 5% tier.
+                            </p>
+                            <div class="score-quick-stats">
+                                <div class="qstat"><i class="fa-solid fa-bolt text-warning"></i> <strong id="stat-action-count">14</strong> Action Verbs</div>
+                                <div class="qstat"><i class="fa-solid fa-chart-line text-success"></i> <strong id="stat-metrics-count">8</strong> Metrics & Numbers</div>
+                                <div class="qstat"><i class="fa-solid fa-key text-info"></i> <strong id="stat-keywords-count">22</strong> Tech Keywords</div>
+                                <div class="qstat"><i class="fa-solid fa-robot text-primary"></i> <span id="stat-engine-type" class="engine-pill mode-heuristic"><i class="fa-solid fa-bolt"></i> Offline Heuristics</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Split layout for Category Scores & Radar Chart -->
+                    <div class="analyzer-split-layout">
+                        <div class="categories-grid-sub">
+                            <div class="cat-card">
+                                <div class="cat-header">
+                                    <span><i class="fa-solid fa-rocket text-primary"></i> Impact & Measurable Metrics</span>
+                                    <span id="cat-score-impact" class="cat-val">88%</span>
+                                </div>
+                                <div class="progress-bar-sm"><div id="cat-bar-impact" class="progress-fill" style="width: 88%"></div></div>
+                                <p id="cat-desc-impact" class="cat-tip">Great use of percentages, dollar amounts, and team sizes.</p>
+                            </div>
+
+                            <div class="cat-card">
+                                <div class="cat-header">
+                                    <span><i class="fa-solid fa-microchip text-accent"></i> ATS Keyword Density</span>
+                                    <span id="cat-score-ats" class="cat-val">82%</span>
+                                </div>
+                                <div class="progress-bar-sm"><div id="cat-bar-ats" class="progress-fill fill-accent" style="width: 82%"></div></div>
+                                <p id="cat-desc-ats" class="cat-tip">Solid domain key terms found across summary & experience.</p>
+                            </div>
+
+                            <div class="cat-card">
+                                <div class="cat-header">
+                                    <span><i class="fa-solid fa-fire text-warning"></i> Active Power Verbs</span>
+                                    <span id="cat-score-verbs" class="cat-val">90%</span>
+                                </div>
+                                <div class="progress-bar-sm"><div id="cat-bar-verbs" class="progress-fill fill-warning" style="width: 90%"></div></div>
+                                <p id="cat-desc-verbs" class="cat-tip">Avoided passive phrasing ("helped with", "was responsible for").</p>
+                            </div>
+
+                            <div class="cat-card">
+                                <div class="cat-header">
+                                    <span><i class="fa-solid fa-table-columns text-info"></i> Structure & Formatting</span>
+                                    <span id="cat-score-struct" class="cat-val">95%</span>
+                                </div>
+                                <div class="progress-bar-sm"><div id="cat-bar-struct" class="progress-fill fill-info" style="width: 95%"></div></div>
+                                <p id="cat-desc-struct" class="cat-tip">Clean section hierarchy, no missing contact info or dates.</p>
+                            </div>
+                        </div>
+
+                        <!-- Radar Chart Card (Right) -->
+                        <div class="radar-chart-card">
+                            <div class="radar-header">
+                                <h3><i class="fa-solid fa-chart-pie text-primary"></i> Dimension Analysis</h3>
+                            </div>
+                            <div class="radar-canvas-wrapper">
+                                <canvas id="analyzer-radar-canvas" height="240"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detected Keywords Cloud -->
+                    <div class="cat-card margin-top" style="grid-column: span 4;">
+                        <div class="cat-header">
+                            <span><i class="fa-solid fa-tags text-primary"></i> Detected Core Tech & Domain Keywords</span>
+                        </div>
+                        <div id="detected-keywords-cloud" class="tag-cloud margin-top"></div>
+                    </div>
+
+                    <!-- Deep AI Suggestions & Line Breakdown -->
+                    <div class="analysis-feedback-section margin-top">
+                        <div class="section-title">
+                            <h3><i class="fa-solid fa-brain"></i> AI Improvement Recommendations</h3>
+                            <button id="btn-reanalyze" class="btn-sm btn-secondary"><i class="fa-solid fa-rotate-right"></i> Refresh Analysis</button>
+                        </div>
+
+                        <div class="feedback-tabs">
+                            <button class="f-tab active" data-ftab="fixes"><i class="fa-solid fa-circle-exclamation text-warning"></i> Action Items & Fixes (<span id="fixes-count">3</span>)</button>
+                            <button class="f-tab" data-ftab="strengths"><i class="fa-solid fa-circle-check text-success"></i> Strengths & Wins</button>
+                            <button class="f-tab" data-ftab="rewrites"><i class="fa-solid fa-wand-magic-sparkles text-accent"></i> AI Bullet Rewriter</button>
+                        </div>
+
+                        <div class="f-content active" id="ftab-fixes">
+                            <div id="fixes-list" class="feedback-cards-list"></div>
+                        </div>
+
+                        <div class="f-content" id="ftab-strengths">
+                            <div id="strengths-list" class="feedback-cards-list"></div>
+                        </div>
+
+                        <div class="f-content" id="ftab-rewrites">
+                            <div class="bullet-enhancer-box">
+                                <p class="box-intro">Select or paste any weak bullet point below to generate 3 high-impact AI rewrites with metrics:</p>
+                                <div class="form-group">
+                                    <input type="text" id="input-weak-bullet" placeholder="e.g. Worked on optimizing server databases and fixing bugs">
+                                </div>
+                                <button id="btn-generate-rewrites" class="btn-primary margin-top">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Impactful Rewrites
+                                </button>
+
+                                <div id="rewrites-output" class="rewrites-results margin-top" style="display: none;">
+                                    <h4>Suggested AI Bullet Options:</h4>
+                                    <div id="rewrites-list" class="rewrites-cards"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Job Description Matcher -->
+            <div class="tab-content" id="job-match-tab">
+                <div class="job-match-container">
+                    <div class="match-header-card">
+                        <div class="match-intro">
+                            <h2><i class="fa-solid fa-bullseye text-primary"></i> Target Job Description Matcher</h2>
+                            <p>Paste the Target Job Listing below to compare your resume against required keywords, tools, and qualification requirements.</p>
+                        </div>
+                    </div>
+
+                    <div class="match-grid">
+                        <div class="match-input-pane">
+                            <div class="form-group">
+                                <div class="label-with-actions">
+                                    <label>Target Job Description</label>
+                                    <button id="btn-load-sample-jd" class="btn-text"><i class="fa-solid fa-file-lines"></i> Load Sample Job Description</button>
+                                </div>
+                                <textarea id="input-job-desc" rows="12" placeholder="Paste full job posting text here (e.g. Qualifications, Required Skills, Responsibilities)..."></textarea>
+                            </div>
+                            <button id="btn-run-match" class="btn-primary btn-full margin-top glowing-btn">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Calculate Job Match Score
+                            </button>
+                        </div>
+
+                        <div class="match-results-pane">
+                            <div id="match-results-empty" class="empty-state-box">
+                                <i class="fa-solid fa-magnifying-glass-chart icon-lg"></i>
+                                <h3>No Job Match Calculated Yet</h3>
+                                <p>Paste a job description on the left and click "Calculate Job Match Score" to see keyword match rate and missing qualifications.</p>
+                            </div>
+
+                            <div id="match-results-content" class="match-results-card" style="display: none;">
+                                <div class="match-score-header">
+                                    <div class="match-score-pill">
+                                        <span id="match-score-val">78%</span>
+                                        <span>MATCH RATE</span>
+                                    </div>
+                                    <div class="match-summary">
+                                        <h3 id="match-verdict">Strong Keyword Match</h3>
+                                        <p id="match-summary-text">You meet 14 out of 18 key job requirements. Adding missing technical terms will increase callback odds.</p>
+                                    </div>
+                                </div>
+
+                                <div class="keywords-comparison">
+                                    <div class="kw-box matched-box">
+                                        <h4><i class="fa-solid fa-check-circle text-success"></i> Matched Keywords (<span id="matched-count">0</span>)</h4>
+                                        <div id="matched-keywords-tags" class="tag-cloud"></div>
+                                    </div>
+
+                                    <div class="kw-box missing-box">
+                                        <h4><i class="fa-solid fa-triangle-exclamation text-warning"></i> Missing Keywords (<span id="missing-count">0</span>)</h4>
+                                        <div id="missing-keywords-tags" class="tag-cloud"></div>
+                                    </div>
+                                </div>
+
+                                <div class="match-recommendations">
+                                    <h4><i class="fa-solid fa-lightbulb text-accent"></i> Optimization Strategy</h4>
+                                    <ul id="match-advice-list" class="styled-list"></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: AI Cover Letter Generator -->
+            <div class="tab-content" id="cover-letter-tab">
+                <div class="cover-letter-container">
+                    <div class="match-header-card">
+                        <h2><i class="fa-solid fa-envelope-open-text text-primary"></i> AI Cover Letter Generator</h2>
+                        <p>Generate a compelling, tailored cover letter based on your active resume and target company/role.</p>
+                    </div>
+
+                    <div class="match-grid margin-top">
+                        <div class="match-input-pane">
+                            <div class="form-group">
+                                <label>Target Company Name</label>
+                                <input type="text" id="input-cl-company" placeholder="e.g. Stripe / Google / Meta">
+                            </div>
+                            <div class="form-group margin-top">
+                                <label>Target Job Title</label>
+                                <input type="text" id="input-cl-role" placeholder="e.g. Senior Software Engineer">
+                            </div>
+                            <div class="form-group margin-top">
+                                <label>Cover Letter Tone</label>
+                                <select id="select-cl-tone">
+                                    <option value="professional" selected>Professional & Confident (Standard)</option>
+                                    <option value="executive">Executive & Leadership-Focused</option>
+                                    <option value="energetic">Energetic & Startup Growth</option>
+                                    <option value="concise">Short & Direct (3 Paragraphs)</option>
+                                </select>
+                            </div>
+                            <button id="btn-generate-cover-letter" class="btn-primary btn-full margin-top glowing-btn">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate AI Cover Letter
+                            </button>
+                        </div>
+
+                        <div class="match-results-pane">
+                            <div class="label-with-actions" style="margin-bottom:0.75rem;">
+                                <label>Generated Cover Letter Preview</label>
+                                <button id="btn-copy-cl" class="btn-sm btn-secondary"><i class="fa-solid fa-copy"></i> Copy Text</button>
+                            </div>
+                            <div id="cover-letter-output" class="cover-letter-paper" contenteditable="true">
+                                <p style="color:var(--text-muted); font-style:italic;">Click "Generate AI Cover Letter" to craft your personalized application letter...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 5: Templates & Styles -->
+            <div class="tab-content" id="templates-tab">
+                <div class="templates-container">
+                    <div class="templates-header">
+                        <h2>Select Resume Styling & Layout Theme</h2>
+                        <p>All themes are designed to pass ATS standard parsers cleanly.</p>
+                    </div>
+
+                    <div class="templates-grid">
+                        <div class="template-card active" data-theme="modern-dark">
+                            <div class="template-preview-box preview-theme-dark">
+                                <div class="t-line title"></div>
+                                <div class="t-line subtitle"></div>
+                                <div class="t-section"></div>
+                                <div class="t-section"></div>
+                            </div>
+                            <div class="template-info">
+                                <h3>Modern Executive (Dark / Indigo)</h3>
+                                <p>Sleek modern styling with dark accent headers and crisp typography.</p>
+                                <button class="btn-sm btn-primary select-theme-btn" data-theme="modern-dark">Apply Theme</button>
+                            </div>
+                        </div>
+
+                        <div class="template-card" data-theme="minimalist-clean">
+                            <div class="template-preview-box preview-theme-clean">
+                                <div class="t-line title"></div>
+                                <div class="t-line subtitle"></div>
+                                <div class="t-section"></div>
+                                <div class="t-section"></div>
+                            </div>
+                            <div class="template-info">
+                                <h3>Minimalist ATS Classic</h3>
+                                <p>Ultra-clean single column layout guaranteed 100% readable by every ATS engine.</p>
+                                <button class="btn-sm btn-outline select-theme-btn" data-theme="minimalist-clean">Apply Theme</button>
+                            </div>
+                        </div>
+
+                        <div class="template-card" data-theme="tech-gradient">
+                            <div class="template-preview-box preview-theme-tech">
+                                <div class="t-line title"></div>
+                                <div class="t-line subtitle"></div>
+                                <div class="t-section"></div>
+                                <div class="t-section"></div>
+                            </div>
+                            <div class="template-info">
+                                <h3>Tech Pioneer (Cyan & Slate)</h3>
+                                <p>Designed for Developers, Tech Leads, and Data Engineers featuring prominent skills tags.</p>
+                                <button class="btn-sm btn-outline select-theme-btn" data-theme="tech-gradient">Apply Theme</button>
+                            </div>
+                        </div>
+
+                        <div class="template-card" data-theme="classic-navy">
+                            <div class="template-preview-box preview-theme-navy">
+                                <div class="t-line title"></div>
+                                <div class="t-line subtitle"></div>
+                                <div class="t-section"></div>
+                                <div class="t-section"></div>
+                            </div>
+                            <div class="template-info">
+                                <h3>Classic Corporate (Navy Accent)</h3>
+                                <p>Traditional corporate elegance suitable for finance, management, and consulting.</p>
+                                <button class="btn-sm btn-outline select-theme-btn" data-theme="classic-navy">Apply Theme</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Tab 6: AI Interview Prep -->
+            <div class="tab-content" id="interview-tab">
+                <div class="interview-container">
+
+                    <!-- Header Banner -->
+                    <div class="interview-hero-card">
+                        <div class="interview-hero-text">
+                            <h2><i class="fa-solid fa-comments text-primary"></i> AI Interview Prep Studio</h2>
+                            <p>Get personalized interview questions and model answers generated from your active resume. Ace your next interview with AI-crafted STAR-format responses, technical deep-dives, and leadership challenges.</p>
+                        </div>
+                        <div class="interview-hero-controls">
+                            <div class="form-group">
+                                <label>Target Role / Company (optional)</label>
+                                <input type="text" id="input-interview-role" placeholder="e.g. Senior Engineer at Google">
+                            </div>
+                            <div class="form-group margin-top">
+                                <label>Interview Difficulty</label>
+                                <select id="select-interview-difficulty">
+                                    <option value="entry">Entry Level / Junior</option>
+                                    <option value="mid" selected>Mid-Level / Senior</option>
+                                    <option value="lead">Lead / Staff / Principal</option>
+                                    <option value="exec">Executive / Director+</option>
+                                </select>
+                            </div>
+                            <button id="btn-generate-interview" class="btn-primary btn-full margin-top glowing-btn">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate My Interview Questions
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Category Filter Pills -->
+                    <div class="interview-filter-bar margin-top">
+                        <span class="filter-label">Category:</span>
+                        <button class="filter-pill active" data-filter="all">All Questions</button>
+                        <button class="filter-pill" data-filter="behavioral"><i class="fa-solid fa-person-rays"></i> Behavioral</button>
+                        <button class="filter-pill" data-filter="technical"><i class="fa-solid fa-code"></i> Technical</button>
+                        <button class="filter-pill" data-filter="leadership"><i class="fa-solid fa-crown"></i> Leadership</button>
+                        <button class="filter-pill" data-filter="situational"><i class="fa-solid fa-lightbulb"></i> Situational</button>
+                        <div class="filter-spacer"></div>
+                        <span id="interview-q-count" class="interview-meta-badge">0 questions</span>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="interview-empty-state" class="empty-state-box margin-top">
+                        <i class="fa-solid fa-comments icon-lg"></i>
+                        <h3>No Interview Questions Yet</h3>
+                        <p>Click "Generate My Interview Questions" above to receive personalized questions based on your resume, role level, and experience.</p>
+                    </div>
+
+                    <!-- Questions Grid -->
+                    <div id="interview-questions-grid" class="interview-questions-grid margin-top" style="display:none;"></div>
+
+                    <!-- Practice Session CTA -->
+                    <div id="interview-practice-cta" class="interview-practice-banner" style="display:none;">
+                        <div class="practice-banner-text">
+                            <h3><i class="fa-solid fa-microphone text-primary"></i> Practice Mode</h3>
+                            <p>Hide answers and practice responding out loud. Click any answer card to reveal the model response.</p>
+                        </div>
+                        <div class="practice-banner-actions">
+                            <button id="btn-toggle-answers" class="btn-secondary">
+                                <i class="fa-solid fa-eye-slash"></i> Hide All Answers
+                            </button>
+                            <button id="btn-export-qa" class="btn-secondary">
+                                <i class="fa-solid fa-download"></i> Export Q&amp;A PDF
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            <!-- Tab 7: Score History & Progress Dashboard -->
+            <div class="tab-content" id="history-tab">
+                <div class="history-container">
+
+                    <!-- Header -->
+                    <div class="history-hero-card">
+                        <div class="history-hero-text">
+                            <h2><i class="fa-solid fa-chart-line text-primary"></i> Score History &amp; Progress Dashboard</h2>
+                            <p>Track how your resume score improves over time. Every time you run an analysis, a snapshot is saved. Compare versions, spot trends, and measure your progress toward a perfect ATS score.</p>
+                        </div>
+                        <div class="history-hero-actions">
+                            <button id="btn-save-snapshot" class="btn-primary glowing-btn">
+                                <i class="fa-solid fa-camera"></i> Save Current Snapshot
+                            </button>
+                            <button id="btn-clear-history" class="btn-secondary">
+                                <i class="fa-solid fa-trash-can"></i> Clear All History
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Stats Summary Row -->
+                    <div class="history-stats-row margin-top">
+                        <div class="hstat-card">
+                            <span class="hstat-label">Total Snapshots</span>
+                            <span class="hstat-value" id="hstat-total">0</span>
+                        </div>
+                        <div class="hstat-card">
+                            <span class="hstat-label">Best Score</span>
+                            <span class="hstat-value text-success" id="hstat-best">—</span>
+                        </div>
+                        <div class="hstat-card">
+                            <span class="hstat-label">Latest Score</span>
+                            <span class="hstat-value text-primary" id="hstat-latest">—</span>
+                        </div>
+                        <div class="hstat-card">
+                            <span class="hstat-label">Improvement</span>
+                            <span class="hstat-value" id="hstat-improvement">—</span>
+                        </div>
+                    </div>
+
+                    <!-- Chart Area -->
+                    <div class="history-chart-card margin-top">
+                        <div class="chart-card-header">
+                            <h3><i class="fa-solid fa-chart-area text-primary"></i> Score Trend</h3>
+                            <div class="chart-legend">
+                                <span class="legend-dot" style="background:var(--primary);"></span> Overall
+                                <span class="legend-dot" style="background:var(--success); margin-left:12px;"></span> Impact
+                                <span class="legend-dot" style="background:var(--warning); margin-left:12px;"></span> ATS
+                                <span class="legend-dot" style="background:var(--accent-cyan); margin-left:12px;"></span> Verbs
+                            </div>
+                        </div>
+                        <div class="chart-canvas-wrapper">
+                            <canvas id="history-chart-canvas" height="240"></canvas>
+                            <div id="history-chart-empty" class="chart-empty-overlay">
+                                <i class="fa-solid fa-chart-bar icon-lg"></i>
+                                <p>Save at least 2 snapshots to see your progress trend</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Version Timeline -->
+                    <div class="history-timeline-card margin-top">
+                        <h3><i class="fa-solid fa-clock-rotate-left text-primary"></i> Version Timeline</h3>
+                        <div id="history-timeline" class="history-timeline">
+                            <div class="timeline-empty-state">
+                                <p style="color:var(--text-muted); font-style:italic;">No snapshots saved yet. Run an analysis and click "Save Current Snapshot" to begin tracking.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- AI Settings & API Key Modal -->
+    <div id="settings-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-gear text-primary"></i> AI Engine Architecture Settings</h3>
+                <button id="btn-close-settings-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Active Analysis Engine Mode</label>
+                    <select id="select-ai-engine">
+                        <option value="heuristic" selected>⚡ Offline Rule-Based AI Engine (Instant, Free, Private)</option>
+                        <option value="llm">🤖 Live Generative LLM API (Gemini / OpenAI API Key)</option>
+                    </select>
+                </div>
+
+                <!-- Engine comparison cards -->
+                <div class="engine-info-grid">
+                    <div class="engine-info-card">
+                        <h5><i class="fa-solid fa-bolt text-warning"></i> Offline Heuristics</h5>
+                        <ul>
+                            <li>Instant — no API key needed</li>
+                            <li>100% private, works offline</li>
+                            <li>Rule-based scoring & suggestions</li>
+                            <li>Template cover letters & rewrites</li>
+                        </ul>
+                    </div>
+                    <div class="engine-info-card">
+                        <h5><i class="fa-solid fa-robot text-primary"></i> Live LLM API</h5>
+                        <ul>
+                            <li>Generative AI — contextual feedback</li>
+                            <li>Gemini 1.5 Flash or GPT-4o-mini</li>
+                            <li>Dynamic bullet rewrites & summaries</li>
+                            <li>Fully personalised cover letters</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="llm-key-container" class="form-group margin-top" style="display: none;">
+                    <label>API Key — <span style="color:var(--text-muted); font-weight:400;">Gemini (<code>AIzaSy…</code>) or OpenAI (<code>sk-…</code>) — auto-detected</span></label>
+                    <input type="password" id="input-api-key" placeholder="Paste your API key here…">
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">
+                        <i class="fa-solid fa-shield-halved text-success"></i> Keys are held only in browser session memory — never stored or transmitted to our servers.
+                        <br>Get a free Gemini key at <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--primary);">aistudio.google.com</a>.
+                    </p>
+                </div>
+
+                <button id="btn-save-settings" class="btn-primary btn-full margin-top glowing-btn">
+                    <i class="fa-solid fa-check"></i> Save & Activate AI Engine
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Online Resume (URL) Modal -->
+    <div id="url-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-globe text-primary"></i> Import & Score Online Resume (URL)</h3>
+                <button id="btn-close-url-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">Enter a Web Resume URL, GitHub Profile link, or Hosted Resume Page link to fetch, extract, and run full AI analysis:</p>
+                <div class="form-group">
+                    <label>Online Resume URL</label>
+                    <input type="text" id="input-resume-url" placeholder="https://alexmorgan.dev/resume or linkedin.com/in/profile">
+                </div>
+                
+                <div class="margin-top">
+                    <label style="font-size:0.75rem; color:var(--text-muted);">Quick Sample Web Resume Links:</label>
+                    <div class="tag-cloud margin-top">
+                        <button class="btn-text btn-sm" onclick="app.setSampleUrl('https://alexmorgan.dev/resume')">🔗 alexmorgan.dev/resume</button>
+                        <button class="btn-text btn-sm" onclick="app.setSampleUrl('https://marcusvance.io/cv')">🔗 marcusvance.io/cv</button>
+                    </div>
+                </div>
+
+                <button id="btn-execute-url-fetch" class="btn-primary btn-full margin-top glowing-btn">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Fetch, Import & Analyze Online Resume
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pre-Prepared Resume Gallery & Audit Modal -->
+    <div id="gallery-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 850px;">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-layer-group text-primary"></i> Apply Pre-Prepared Resumes & Instant AI Score</h3>
+                <button id="btn-close-gallery-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:1.25rem;">Select any pre-prepared industry resume below to instantly load it, run full AI analysis, score hireability, and inspect ATS keyword metrics:</p>
+                <div id="preset-resumes-grid" class="preset-gallery-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Enhancement Modal -->
+    <div id="ai-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-header-title"><i class="fa-solid fa-wand-magic-sparkles text-primary"></i> AI Resume Assistant</h3>
+                <button id="btn-close-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="modal-body-content">
+                <!-- Dynamic Content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Raw Text Parser Modal -->
+    <div id="parser-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-file-import text-primary"></i> Paste Raw Text Resume</h3>
+                <button id="btn-close-parser-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">Paste raw unformatted resume text below (e.g. copied from Word, LinkedIn, or PDF) and ResuAI will auto-extract contact info, summary, experience, and skills!</p>
+                <div class="form-group">
+                    <textarea id="raw-resume-text" rows="10" placeholder="John Doe&#10;Software Engineer&#10;john@example.com&#10;&#10;Summary: Experienced engineer..."></textarea>
+                </div>
+                <button id="btn-execute-parse" class="btn-primary btn-full margin-top glowing-btn">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Parse & Auto-Fill Resume
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Application JavaScript Bundles -->
+    <script src="js/samples.js"></script>
+    <script src="js/analyzer.js"></script>
+    <script src="js/builder.js"></script>
+    <script src="js/interview.js"></script>
+    <script src="js/pdfExport.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
