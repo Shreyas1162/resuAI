@@ -366,7 +366,9 @@ h1, h2, h3, h4, h5, h6 {
 .header-right {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.65rem;
 }
 
 .sample-selector {
@@ -2298,6 +2300,152 @@ textarea {
 
 @media (max-width: 550px) {
     .categories-grid-sub {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================
+   Local File & Document Import Modal Styles
+   ========================================== */
+
+.file-dropzone {
+    border: 2px dashed var(--border-highlight);
+    border-radius: var(--radius-lg);
+    background: rgba(99, 102, 241, 0.04);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.file-dropzone:hover,
+.file-dropzone:focus-visible,
+.file-dropzone.drag-over {
+    border-color: var(--primary);
+    background: rgba(99, 102, 241, 0.12);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+    outline: none;
+}
+
+.dropzone-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-full);
+    background: rgba(99, 102, 241, 0.16);
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    color: #818cf8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 0.2rem;
+}
+
+.file-dropzone h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0;
+}
+
+.file-dropzone p {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin: 0 0 0.35rem 0;
+}
+
+.supported-formats-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.format-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+}
+
+.imported-file-card {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-md);
+    background: var(--bg-glass);
+    border: 1px solid var(--border-highlight);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.imported-file-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.file-badge-icon {
+    min-width: 44px;
+    height: 36px;
+    padding: 0 0.5rem;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+
+.imported-file-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.imported-file-details strong {
+    font-size: 0.88rem;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.imported-file-details span {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.file-import-actions {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 0.75rem;
+}
+
+.file-import-actions button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+@media (max-width: 550px) {
+    .file-import-actions {
         grid-template-columns: 1fr;
     }
 }
