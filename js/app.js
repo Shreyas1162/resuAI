@@ -25,6 +25,7 @@ class AppController {
         this.bindThemeSelector();
         this.bindExportImport();
         this.bindRawTextParser();
+        this.bindFileImporter();
         this.bindPresetGallery();
         this.bindOnlineURLImporter();
         this.bindSettingsModal();
@@ -1107,6 +1108,214 @@ Return ONLY a JSON array of 3 strings. No explanation, no markdown fences. Examp
                 this.showToast("Parsed & imported text resume!", "success");
             }
         });
+    }
+
+    /* ──────────── LOCAL FILE & DOCUMENT IMPORTER ──────────── */
+
+    bindFileImporter() {
+        const modal = document.getElementById("file-import-modal");
+        const fileInput = document.getElementById("resume-file-input");
+        const dropzone = document.getElementById("file-dropzone");
+        const browseBtn = document.getElementById("btn-browse-resume-file");
+        const statusCard = document.getElementById("imported-file-status");
+        const badgeEl = document.getElementById("imported-file-badge");
+        const nameEl = document.getElementById("imported-file-name");
+        const statsEl = document.getElementById("imported-file-stats");
+        const previewWrap = document.getElementById("imported-file-preview-wrap");
+        const previewTextarea = document.getElementById("imported-file-text-preview");
+        const modeHintEl = document.getElementById("imported-parse-mode-hint");
+        const btnAnalyze = document.getElementById("btn-execute-file-import");
+        const btnBuilder = document.getElementById("btn-execute-file-builder");
+        const btnClear = document.getElementById("btn-clear-imported-file");
+
+        this._importedFilePayload = null;
+
+        const resetImportUI = () => {
+            this._importedFilePayload = null;
+            if (fileInput) fileInput.value = "";
+            if (statusCard) statusCard.style.display = "none";
+            if (previewWrap) previewWrap.style.display = "none";
+            if (previewTextarea) previewTextarea.value = "";
+            if (btnAnalyze) btnAnalyze.disabled = true;
+            if (btnBuilder) btnBuilder.disabled = true;
+        };
+
+        const openModal = () => {
+            if (modal) modal.style.display = "flex";
+        };
+
+        const closeModal = () => {
+            if (modal) modal.style.display = "none";
+        };
+
+        document.getElementById("btn-open-file-import")?.addEventListener("click", openModal);
+        document.getElementById("btn-header-file-import")?.addEventListener("click", openModal);
+        document.getElementById("btn-analyzer-import-file")?.addEventListener("click", openModal);
+        document.getElementById("btn-close-file-import-modal")?.addEventListener("click", closeModal);
+
+        document.getElementById("btn-switch-to-file-import")?.addEventListener("click", () => {
+            const parserModal = document.getElementById("parser-modal");
+            if (parserModal) parserModal.style.display = "none";
+            openModal();
+        });
+
+        modal?.addEventListener("click", (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        btnClear?.addEventListener("click", resetImportUI);
+
+        browseBtn?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            fileInput?.click();
+        });
+
+        dropzone?.addEventListener("click", () => fileInput?.click());
+        dropzone?.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInput?.click();
+            }
+        });
+
+        const handleFile = async (file) => {
+            if (!file) return;
+
+            const ext = ResumeFileImporter.getExtension(file.name).toUpperCase() || "FILE";
+            if (statusCard) statusCard.style.display = "flex";
+            if (badgeEl) badgeEl.textContent = ext;
+            if (nameEl) nameEl.textContent = file.name;
+            if (statsEl) statsEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Extracting document text...`;
+            if (btnAnalyze) btnAnalyze.disabled = true;
+            if (btnBuilder) btnBuilder.disabled = true;
+
+            try {
+                const extracted = await ResumeFileImporter.extractFromFile(file);
+                this._importedFilePayload = { ...extracted, fileName: file.name };
+
+                if (badgeEl) badgeEl.textContent = extracted.format;
+                if (statsEl) {
+                    statsEl.textContent = `${ResumeFileImporter.formatFileSize(file.size)} · ${extracted.meta}`;
+                }
+                if (previewTextarea) previewTextarea.value = extracted.text || "";
+                if (previewWrap) previewWrap.style.display = "block";
+                if (modeHintEl) {
+                    if (extracted.kind === "structured") {
+                        modeHintEl.textContent = "Structured ResuAI JSON";
+                    } else if (this.aiEngine === "llm" && this.apiKey) {
+                        modeHintEl.textContent = "AI LLM Smart Parsing";
+                    } else {
+                        modeHintEl.textContent = "Offline Smart Section Parser";
+                    }
+                }
+                if (btnAnalyze) btnAnalyze.disabled = false;
+                if (btnBuilder) btnBuilder.disabled = false;
+
+                this.showToast(`Extracted content from "${file.name}"!`, "success");
+            } catch (err) {
+                console.error("File import error:", err);
+                this._importedFilePayload = null;
+                if (statsEl) statsEl.innerHTML = `<span class="text-danger">${err.message}</span>`;
+                if (previewWrap) previewWrap.style.display = "none";
+                this.showToast(err.message || "Failed to read file", "danger");
+            } finally {
+                if (fileInput) fileInput.value = "";
+            }
+        };
+
+        fileInput?.addEventListener("change", (e) => {
+            const file = e.target.files?.[0];
+            if (file) handleFile(file);
+        });
+
+        if (dropzone) {
+            ["dragenter", "dragover"].forEach(evtName => {
+                dropzone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.add("drag-over");
+                });
+            });
+            ["dragleave", "drop"].forEach(evtName => {
+                dropzone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.remove("drag-over");
+                });
+            });
+            dropzone.addEventListener("drop", (e) => {
+                const file = e.dataTransfer?.files?.[0];
+                if (file) handleFile(file);
+            });
+        }
+
+        const finalizeImport = async (runAnalysis) => {
+            const payload = this._importedFilePayload;
+            const rawText = previewTextarea?.value?.trim() || "";
+            if (!payload && !rawText) {
+                this.showToast("Please select a resume document first.", "warning");
+                return;
+            }
+
+            const activeBtn = runAnalysis ? btnAnalyze : btnBuilder;
+            const origHtml = activeBtn ? activeBtn.innerHTML : "";
+            if (activeBtn) {
+                activeBtn.disabled = true;
+                activeBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Parsing & Importing...`;
+            }
+            if (btnAnalyze) btnAnalyze.disabled = true;
+            if (btnBuilder) btnBuilder.disabled = true;
+
+            try {
+                let parsedData = null;
+
+                if (payload?.kind === "structured" && payload.data) {
+                    parsedData = payload.data;
+                } else {
+                    if (this.aiEngine === "llm" && this.apiKey) {
+                        try {
+                            const llmPrompt = ResumeFileImporter.buildLLMParsePrompt(rawText);
+                            const llmRaw = await this.callLLM(llmPrompt);
+                            const clean = llmRaw.replace(/```json|```/g, "").trim();
+                            parsedData = JSON.parse(clean);
+                        } catch (llmErr) {
+                            console.warn("LLM document parse failed, falling back to heuristic parser:", llmErr);
+                            this.showToast("LLM parse failed — using offline resume parser.", "warning");
+                            parsedData = RawTextResumeParser.parse(rawText);
+                        }
+                    } else {
+                        parsedData = RawTextResumeParser.parse(rawText);
+                    }
+                }
+
+                if (!parsedData) {
+                    throw new Error("Could not extract structured resume fields from the document.");
+                }
+
+                this.builder.loadData(parsedData);
+                closeModal();
+                resetImportUI();
+
+                const label = payload?.fileName || "Document";
+                if (runAnalysis) {
+                    this.switchTab("analyzer-tab");
+                    this.showToast(`Imported "${label}" — running AI ATS analysis!`, "success");
+                } else {
+                    this.switchTab("builder-tab");
+                    this.showToast(`Imported "${label}" into Resume Builder!`, "success");
+                }
+            } catch (err) {
+                this.showToast(err.message || "Failed to import resume.", "danger");
+            } finally {
+                if (activeBtn) activeBtn.innerHTML = origHtml;
+                const hasContent = Boolean(this._importedFilePayload || previewTextarea?.value?.trim());
+                if (btnAnalyze) btnAnalyze.disabled = !hasContent;
+                if (btnBuilder) btnBuilder.disabled = !hasContent;
+            }
+        };
+
+        btnAnalyze?.addEventListener("click", () => finalizeImport(true));
+        btnBuilder?.addEventListener("click", () => finalizeImport(false));
     }
 
     bindThemeSelector() {
