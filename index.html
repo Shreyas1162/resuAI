@@ -15,6 +15,9 @@
     <link rel="stylesheet" href="css/styles.css">
     <!-- html2pdf.js for vector export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- PDF.js & Mammoth.js for local PDF / DOCX resume extraction -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
     <div class="app-container">
@@ -78,7 +81,10 @@
             </div>
 
             <div class="sidebar-footer">
-                <button id="btn-open-url-modal" class="btn-ai-sparkle btn-full">
+                <button id="btn-open-file-import" class="btn-ai-sparkle btn-full">
+                    <i class="fa-solid fa-file-arrow-up"></i> Import Resume File (PDF/DOCX)
+                </button>
+                <button id="btn-open-url-modal" class="btn-secondary btn-full">
                     <i class="fa-solid fa-globe"></i> Import Online Resume (URL)
                 </button>
                 <button id="btn-open-gallery" class="btn-primary btn-full glowing-btn">
@@ -103,6 +109,7 @@
                 </div>
                 <div class="header-right">
                     <button id="btn-open-settings" class="btn-sm btn-secondary" title="Configure AI Engine & API Key"><i class="fa-solid fa-gear"></i> AI Engine Settings</button>
+                    <button id="btn-header-file-import" class="btn-sm btn-primary" title="Import PDF, DOCX, DOC, RTF, TXT, MD, HTML, or JSON resume from your device"><i class="fa-solid fa-file-arrow-up"></i> Import Resume File</button>
                     <button id="btn-header-url" class="btn-sm btn-secondary"><i class="fa-solid fa-link"></i> Import Online URL</button>
                     <button id="btn-quick-gallery" class="btn-sm btn-ai-sparkle"><i class="fa-solid fa-bolt"></i> Load & Score Pre-Prepared Resume</button>
                     <div class="actions">
@@ -397,7 +404,10 @@
                     <div class="analysis-feedback-section margin-top">
                         <div class="section-title">
                             <h3><i class="fa-solid fa-brain"></i> AI Improvement Recommendations</h3>
-                            <button id="btn-reanalyze" class="btn-sm btn-secondary"><i class="fa-solid fa-rotate-right"></i> Refresh Analysis</button>
+                            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                                <button id="btn-analyzer-import-file" class="btn-sm btn-primary"><i class="fa-solid fa-file-arrow-up"></i> Import Local Resume (PDF/DOCX)</button>
+                                <button id="btn-reanalyze" class="btn-sm btn-secondary"><i class="fa-solid fa-rotate-right"></i> Refresh Analysis</button>
+                            </div>
                         </div>
 
                         <div class="feedback-tabs">
@@ -868,6 +878,73 @@
         </div>
     </div>
 
+    <!-- Local File & Document Resume Import Modal -->
+    <div id="file-import-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card" style="max-width: 680px;">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-file-arrow-up text-primary"></i> Import Resume Document from Drive / Device</h3>
+                <button id="btn-close-file-import-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p style="color:var(--text-muted); font-size:0.86rem; margin-bottom:1rem;">
+                    Upload a resume document from your computer, local drive, or mobile device. ResuAI extracts the content privately in your browser and runs a full ATS &amp; AI analysis.
+                </p>
+
+                <input type="file" id="resume-file-input" accept=".pdf,.docx,.doc,.rtf,.txt,.md,.markdown,.html,.htm,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/rtf,text/rtf,text/plain,text/markdown,text/html,application/json" style="display: none;">
+
+                <div id="file-dropzone" class="file-dropzone" tabindex="0" role="button" aria-label="Choose or drop resume document">
+                    <div class="dropzone-icon">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <h4>Drag &amp; drop your resume file here</h4>
+                    <p>or click to browse from your local drive / device</p>
+                    <button type="button" id="btn-browse-resume-file" class="btn-primary btn-sm">
+                        <i class="fa-solid fa-folder-open"></i> Choose Document File
+                    </button>
+                    <div class="supported-formats-row">
+                        <span class="format-pill">PDF</span>
+                        <span class="format-pill">DOCX</span>
+                        <span class="format-pill">DOC</span>
+                        <span class="format-pill">RTF</span>
+                        <span class="format-pill">TXT / MD</span>
+                        <span class="format-pill">HTML</span>
+                        <span class="format-pill">JSON</span>
+                    </div>
+                </div>
+
+                <div id="imported-file-status" class="imported-file-card" style="display: none;">
+                    <div class="imported-file-meta">
+                        <div class="file-badge-icon" id="imported-file-badge">PDF</div>
+                        <div class="imported-file-details">
+                            <strong id="imported-file-name">resume.pdf</strong>
+                            <span id="imported-file-stats">0 KB · Ready</span>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-clear-imported-file" class="btn-icon btn-sm" title="Choose a different file">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div id="imported-file-preview-wrap" class="form-group margin-top" style="display: none;">
+                    <div class="label-with-actions">
+                        <label>Extracted Resume Content Preview <span style="color:var(--text-muted); font-weight:400;">(editable before analysis)</span></label>
+                        <span id="imported-parse-mode-hint" style="font-size:0.75rem; color:var(--text-muted);"></span>
+                    </div>
+                    <textarea id="imported-file-text-preview" rows="8" placeholder="Extracted text will appear here..."></textarea>
+                </div>
+
+                <div class="file-import-actions margin-top">
+                    <button id="btn-execute-file-import" class="btn-primary glowing-btn" disabled>
+                        <i class="fa-solid fa-chart-pie"></i> Import &amp; Run AI Analysis
+                    </button>
+                    <button id="btn-execute-file-builder" class="btn-secondary" disabled>
+                        <i class="fa-solid fa-pen-to-square"></i> Import to Builder Only
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Raw Text Parser Modal -->
     <div id="parser-modal" class="modal-overlay" style="display: none;">
         <div class="modal-card">
@@ -883,6 +960,9 @@
                 <button id="btn-execute-parse" class="btn-primary btn-full margin-top glowing-btn">
                     <i class="fa-solid fa-wand-magic-sparkles"></i> Parse & Auto-Fill Resume
                 </button>
+                <button type="button" id="btn-switch-to-file-import" class="btn-text btn-full margin-top" style="text-align:center;">
+                    <i class="fa-solid fa-file-arrow-up"></i> Or upload a PDF, DOCX, or document file from your device
+                </button>
             </div>
         </div>
     </div>
@@ -896,6 +976,7 @@
     <script src="js/builder.js"></script>
     <script src="js/interview.js"></script>
     <script src="js/pdfExport.js"></script>
+    <script src="js/fileImporter.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
